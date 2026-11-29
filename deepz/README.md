@@ -292,11 +292,11 @@ brew install mingw-w64
 
 ### 무료 번역 서버
 
-[`server/`](server/) 는 API 키가 없는 사용자의 번역을 하루 10회까지 대신 처리하는 Cloudflare Worker 입니다. 자세한 내용은 [server/README.md](server/README.md)에 있습니다.
+[`server/`](server/) 는 API 키가 없는 사용자의 번역을 하루 정해진 횟수(지금은 50회)까지 대신 처리하는 Cloudflare Worker 입니다. 자세한 내용은 [server/README.md](server/README.md)에 있습니다.
 
 앱이 서버에 보내는 요청에는 서명이 붙고, 서명에 쓰는 값은 저장소에 없습니다. 빌드할 때 환경 변수 `DEEPZ_APP_SECRET` (또는 `~/git/.auth/deepz.env`)에서 읽습니다.
 
-- 이 값 없이 빌드한 앱은 무료 번역이 빠지고 API 키로만 동작합니다. `scripts/package.sh` 가 만드는 GitHub 배포 파일이 그렇습니다. 실행 파일에서 값을 꺼낼 수 있어서 공개 배포 파일에는 넣지 않습니다.
+- 이 값 없이 빌드한 앱은 무료 번역이 빠지고 API 키로만 동작합니다. `scripts/package.sh` 가 만드는 GitHub 배포 파일이 그렇습니다. `DEEPZ_WITH_FREE=1 ./scripts/package.sh` 는 값을 넣은 파일(이름에 `-free`)을 만듭니다. 아는 사람에게 직접 건넬 때만 씁니다. 실행 파일에서 값을 꺼낼 수 있어서 공개 배포 파일에는 넣지 않습니다.
 - `./mac/build.sh`, `./windows/build.sh` 로 직접 만든 앱은 값이 있으면 무료 번역이 들어갑니다. 키가 하나도 없을 때만 서버를 쓰고, 키가 있으면 서버를 거치지 않습니다.
 
 ## 라이선스

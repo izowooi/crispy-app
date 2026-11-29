@@ -11,7 +11,7 @@ use crate::sha256::{hex, hmac_sha256};
 pub const MAX_CHARS: usize = 20_000;
 
 // 무료 번역: API 키가 하나도 없을 때만 쓴다.
-pub const FREE_DAILY_LIMIT: usize = 10;
+pub const FREE_DAILY_LIMIT: usize = 50;
 const FREE_MAX_CHARS: usize = 5_000;
 const FREE_URL: &str = "https://deepz-api.zowoo.uk/v1/translate";
 include!(concat!(env!("OUT_DIR"), "/app_secret.rs"));

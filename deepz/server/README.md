@@ -14,10 +14,10 @@ API 키를 넣지 않은 DeepZ 사용자의 번역을 하루 정해진 횟수만
 
 | 값 | 기본 | 뜻 |
 |---|---|---|
-| `DAILY_LIMIT` | 10 | 설치 하나가 하루에 쓸 수 있는 횟수. 앱도 같은 횟수를 세고, 다 쓰면 요청을 보내지 않습니다 |
-| `IP_DAILY_LIMIT` | 400 | 같은 IP 에서 하루에 쓸 수 있는 횟수 (설치 번호를 바꿔 가며 쓰는 것을 막음) |
-| `GLOBAL_DAILY_LIMIT` | 3000 | 서버 전체의 하루 횟수. 넘으면 그날은 모두 거절 |
-| `GLOBAL_MONTHLY_LIMIT` | 30000 | 서버 전체의 한 달 횟수. 넘으면 그 달은 모두 거절 (요금 상한) |
+| `DAILY_LIMIT` | 50 | 설치 하나가 하루에 쓸 수 있는 횟수. 앱도 같은 횟수를 세고, 다 쓰면 요청을 보내지 않습니다. Mac App Store 판은 앱에서 10회로 제한합니다 |
+| `IP_DAILY_LIMIT` | 2000 | 같은 IP 에서 하루에 쓸 수 있는 횟수 (설치 번호를 바꿔 가며 쓰는 것을 막음) |
+| `GLOBAL_DAILY_LIMIT` | 15000 | 서버 전체의 하루 횟수. 넘으면 그날은 모두 거절 |
+| `GLOBAL_MONTHLY_LIMIT` | 150000 | 서버 전체의 한 달 횟수. 넘으면 그 달은 모두 거절 (요금 상한) |
 | `MAX_CHARS` | 5000 | 한 번에 번역하는 글자 수 |
 | `PROVIDERS` | `claude,openai,gemini` | 쓰는 순서. 앞의 것이 실패하면 다음으로 넘어감 |
 | `CLAUDE_MODEL` / `CLAUDE_EFFORT` | `claude-sonnet-5-5` / `medium` | |

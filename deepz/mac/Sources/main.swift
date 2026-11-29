@@ -69,7 +69,7 @@ enum Config {
 
 enum FreeTier {
     static let url = URL(string: "https://deepz-api.zowoo.uk/v1/translate")!
-    static let dailyLimit = 10
+    static let dailyLimit = 50
     static let maxLength = 5_000
     static let guideURL = URL(string: "https://github.com/izowooi/crispy-app/tree/main/deepz#2-api-키-넣기".addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed)!)!
     static let ownKeyGuide = "본인의 API 키를 넣으면 횟수 제한 없이 쓸 수 있습니다.\n넣는 곳: Z 아이콘 → API 키 설정…\n안내: Z 아이콘 → API 키 발급 안내"
