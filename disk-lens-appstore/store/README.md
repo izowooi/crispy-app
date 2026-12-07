@@ -151,6 +151,8 @@ How to test:
 3. Use the "…" menu → View to switch to the sunburst chart.
 
 The app is sandboxed and uses only com.apple.security.files.user-selected.read-only. It reads file sizes inside the folder the user selects in the open panel and never modifies or deletes files. It does not ask for Full Disk Access.
+
+Regarding the previous rejection (non-public API CGSSetWindowBackgroundBlurRadius): the call came from a third-party windowing library. Build 2 removes it, and the binary no longer references any non-public API.
 ```
 
 ## 미리보기 영상 (App Preview)

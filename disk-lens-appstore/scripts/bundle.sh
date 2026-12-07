@@ -15,7 +15,10 @@ cd "$(dirname "$0")/.."
 export MACOSX_DEPLOYMENT_TARGET=12.0
 BUNDLE_ID=com.zowoo.app.disklens
 BUILD=${BUILD:-1}
+# 오류 위치 문자열에 내 홈 폴더 경로(계정 이름)가 들어가지 않게 한다.
+export RUSTFLAGS="--remap-path-prefix=$HOME=/home --remap-path-prefix=$PWD=/diskz"
 cargo build --locked --release
+./scripts/check-binary.sh target/release/disk-lens-appstore
 version=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' Cargo.toml)
 test -n "$version"
 app="dist/DiskZ.app"

@@ -12,3 +12,8 @@ unicode-normalization = "0.1"
 [profile.release]
 lto = "thin"
 strip = true
+
+# winit 원본은 창 흐림 효과에 비공개 API(CGSSetWindowBackgroundBlurRadius)를 써서 App Store 심사에서
+# 거절된다. 그 호출만 뺀 사본을 쓴다. 바꾼 내용은 vendor/README.md 에 있다.
+[patch.crates-io]
+winit = { path = "vendor/winit" }
