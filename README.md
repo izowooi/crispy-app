@@ -8,7 +8,7 @@
 | [DiskZ — DiskLens 의 Mac App Store 판](disk-lens-appstore/) | DiskLens 의 App Store 판(샌드박스 빌드)과 제출 자료 | 1.0.0 (제출 전) |
 | [Sua View](sua-view/) | 로컬 이미지·만화 압축 파일 뷰어 | 0.1.0 |
 | [Obsidian Disk](obsidian-disk/) | CrystalDiskMark 기본 테스트를 Rust로 재구현한 Windows 디스크 벤치마크 | 0.1.0 (개발) |
-| [DeepZ](deepz/) | 글을 선택하고 ⌘C(Ctrl+C)를 두 번 누르면 커서 옆에 번역이 뜨는 macOS·Windows 앱 | 1.0.1 |
+| [DeepZ](deepz/) | 글을 선택하고 ⌘C(Ctrl+C)를 두 번 누르면 커서 옆에 번역이 뜨는 macOS·Windows 앱 | 1.1.1 |
 | [DeepZ — Mac App Store 판](deepz-appstore/) | DeepZ 의 샌드박스 판. 키 없이 하루 10회 무료 번역 | 1.0.0 (제출 전) |
 | [ai-cli-update](cli-update/) | Claude Code·Codex·agy와 데스크탑 앱을 매일 자동으로 업데이트하는 macOS 도구 ([English](cli-update/README.en.md), [简体中文](cli-update/README.zh-CN.md)) | 2.0.0 |
 

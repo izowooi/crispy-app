@@ -199,7 +199,7 @@ enum Translator {
 
         // 첫 글자가 가장 빨리 나오는 모델을 먼저 쓰고, 실패하면 다음 모델로 넘어간다.
         if let key = env[Config.claudeKey] {
-            let model = "claude-sonnet-5-5"
+            let model = "claude-sonnet-5-6"
             var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
             req.setValue(key, forHTTPHeaderField: "x-api-key")
             req.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
@@ -229,15 +229,15 @@ enum Translator {
             providers.append((model, req, openAIDelta))
         }
         if let key = env[Config.geminiKey] {
-            let model = "gemini-4-hydrogen"
+            let model = "gemini-helium"
             var req = URLRequest(url: URL(string:
                 "https://generativelanguage.googleapis.com/v1beta/models/\(model):streamGenerateContent?alt=sse")!)
             req.setValue(key, forHTTPHeaderField: "x-goog-api-key")
             req.httpBody = try JSONSerialization.data(withJSONObject: [
                 "systemInstruction": ["parts": [["text": system]]],
                 "contents": [["role": "user", "parts": [["text": text]]]],
-                // 번역에는 추론 단계가 필요 없고, 켜 두면 첫 글자가 몇 초씩 늦어진다.
-                "generationConfig": ["thinkingConfig": ["thinkingBudget": 0]],
+                // 번역에는 추론이 필요 없고, 켜 두면 첫 글자가 늦어진다. "minimal" 이 Helium 의 가장 낮은 단계다.
+                "generationConfig": ["thinkingConfig": ["thinkingLevel": "minimal"]],
             ])
             providers.append((model, req, geminiDelta))
         }

@@ -77,8 +77,8 @@ const PROVIDERS = {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt(target) }] },
           contents: [{ role: "user", parts: [{ text }] }],
-          // Gemini 4 는 추론을 끌 수 없어 가장 낮은 단계로 둔다. 그래도 첫 글자가 3초쯤 걸려 마지막 순서로 쓴다.
-          generationConfig: { thinkingConfig: { thinkingLevel: "low" } },
+          // Helium 의 가장 낮은 추론 단계. GEMINI_MODEL 을 바꿀 때는 이 단계를 받는 모델인지 확인한다 (Hydrogen 은 400).
+          generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } },
         }),
       }),
   },

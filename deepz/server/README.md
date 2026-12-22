@@ -20,23 +20,25 @@ API 키를 넣지 않은 DeepZ 사용자의 번역을 하루 정해진 횟수만
 | `GLOBAL_MONTHLY_LIMIT` | 150000 | 서버 전체의 한 달 횟수. 넘으면 그 달은 모두 거절 (요금 상한) |
 | `MAX_CHARS` | 5000 | 한 번에 번역하는 글자 수 |
 | `PROVIDERS` | `claude,openai,gemini` | 쓰는 순서. 앞의 것이 실패하면 다음으로 넘어감 |
-| `CLAUDE_MODEL` / `CLAUDE_EFFORT` | `claude-sonnet-5-5` / `medium` | |
+| `CLAUDE_MODEL` / `CLAUDE_EFFORT` | `claude-sonnet-5-6` / `medium` | |
 | `OPENAI_MODEL` / `OPENAI_EFFORT` | `gpt-6.1-terra` / `low` | |
-| `GEMINI_MODEL` | `gemini-4-hydrogen` | 추론을 끌 수 없어 첫 글자가 3초쯤 걸림. 홍콩 경유 요청은 Google 이 거절함 |
+| `GEMINI_MODEL` | `gemini-helium` | 추론은 가장 낮은 `minimal` 로 보냄. 이 단계를 받지 않는 모델(`gemini-4-hydrogen` 등)로 바꾸려면 `src/index.js` 의 `thinkingLevel` 도 고쳐야 함. 홍콩 경유 요청은 Google 이 거절함 |
 
 하루와 한 달은 한국 시간 기준으로 바뀝니다.
 
-### 모델을 이렇게 정한 근거 (2026-11-28 측정, 글 16개)
+### 모델을 이렇게 정한 근거 (2026-12-22 측정, 글 16개 × 2회)
 
 | 모델 · effort | 첫 글자 (중앙값) | 끝까지 | 1회 요금 | 품질 (10점, 심사 모델 2개) |
 |---|---|---|---|---|
-| claude-sonnet-5-5 · medium | 0.81초 | 1.62초 | $0.0010 | 8.6 / 8.9 |
-| claude-sonnet-5-5 · low | 0.78초 | 1.51초 | $0.0010 | 8.8 / 9.1 |
-| gpt-6.1-terra · medium | 1.32초 | 1.88초 | $0.0004 | 8.4 / 9.3 |
-| gpt-6.1-terra · low | 1.11초 | 1.54초 | $0.0003 | 8.4 / 9.1 |
-| gemini-4-hydrogen · low | 2.68초 | 2.90초 | $0.0024 | 8.8 / 9.3 |
+| claude-sonnet-5-6 · medium | 0.73초 | 1.12초 | $0.0011 | 9.1 / 9.6 |
+| claude-sonnet-5-6 · low | 0.74초 | 1.10초 | $0.0011 | 9.0 / 9.6 |
+| claude-sonnet-5-5 · medium (이전) | 0.98초 | 1.38초 | $0.0011 | 8.8 / 9.5 |
+| gpt-6.2-sol · medium (앱에서 사용) | 1.12초 | 1.65초 | $0.0007 | 8.9 / 9.6 |
+| gpt-6.1-terra · low | 1.28초 | 2.04초 | $0.0003 | 8.9 / 9.6 |
 
-품질 점수 차이는 글마다의 편차(0.6~1.1점)보다 작아서, 이 표본으로는 세 모델과 두 effort 의 품질이 다르다고 할 수 없습니다.
+- 심사 모델은 `claude-opus-5-6` 과 `gpt-6.3-astra` 이고, 어느 모델의 번역인지 가린 채 채점했습니다. 품질은 글마다 1회분만 채점했습니다. 점수 차이가 글마다의 편차(0.4~0.7점)보다 작아서, 이 표본으로는 품질이 다르다고 할 수 없습니다. Sonnet 5.6 으로 바꾼 이유는 같은 요금에 첫 글자가 빨라서입니다.
+- OpenAI 는 Terra·Sol 등급의 최신 모델이 각각 `gpt-6.1-terra`, `gpt-6.2-sol` 이라 바꾸지 않았습니다. 더 새로운 `gpt-6.3-astra` 는 단가가 Terra 의 8배, Sol 의 4배인 상위 등급입니다.
+- `gemini-helium` 은 속도와 품질을 재지 못했습니다(측정에 쓴 키의 크레딧 소진). 모델 이름과 `minimal` 설정을 API 가 받는 것까지만 확인했습니다. 요금 단가는 `gemini-4-hydrogen` 과 같습니다.
 
 ## 남이 쓰지 못하게 하는 장치
 

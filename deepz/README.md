@@ -20,18 +20,18 @@ DeepL 의 `⌘C, C` 번역에서 영감을 받아 만들었습니다.
 | 2 | [API 키를 넣습니다](#2-api-키-넣기) | 1분 |
 | 3 | [글을 선택하고 `⌘C` `C` (Windows 는 `Ctrl+C` `C`)](#3-사용법) | — |
 
-**받는 곳: [DeepZ 1.0.1 다운로드](https://github.com/izowooi/crispy-app/releases/tag/deepz-v1.0.1)**
+**받는 곳: [DeepZ 1.1.1 다운로드](https://github.com/izowooi/crispy-app/releases/tag/deepz-v1.1.1)**
 
 | 내 컴퓨터 | 받을 파일 |
 |---|---|
-| Mac (Apple Silicon — M1 이후, macOS 13 이상) | `DeepZ-1.0.1-macOS-arm64.zip` |
-| Windows 10 / 11 (64비트) | `DeepZ-1.0.1-windows-x64.zip` |
+| Mac (Apple Silicon — M1 이후, macOS 13 이상) | `DeepZ-1.1.1-macOS-arm64.zip` |
+| Windows 10 / 11 (64비트) | `DeepZ-1.1.1-windows-x64.zip` |
 
 ## 1. 설치
 
 ### macOS
 
-1. 위 다운로드 페이지에서 `DeepZ-1.0.1-macOS-arm64.zip` 을 받습니다.
+1. 위 다운로드 페이지에서 `DeepZ-1.1.1-macOS-arm64.zip` 을 받습니다.
 2. 다운로드 폴더에서 zip 을 더블클릭해 풉니다. `DeepZ` 앱이 나옵니다.
 3. `DeepZ` 를 **응용 프로그램** 폴더로 끌어다 놓고, 거기서 더블클릭합니다.
 4. **처음 한 번만** macOS 가 실행을 막습니다. *"'DeepZ'을(를) 열지 않음"* 창이 뜨면 **완료** 를 누릅니다. **휴지통으로 이동은 누르지 않습니다.**
@@ -59,7 +59,7 @@ DeepL 의 `⌘C, C` 번역에서 영감을 받아 만들었습니다.
 
 ### Windows
 
-1. 위 다운로드 페이지에서 `DeepZ-1.0.1-windows-x64.zip` 을 받습니다.
+1. 위 다운로드 페이지에서 `DeepZ-1.1.1-windows-x64.zip` 을 받습니다.
 2. zip 을 우클릭 → **압축 풀기** 로 풉니다. 푼 폴더를 원하는 곳(예: `문서\DeepZ`)에 둡니다.
 3. 폴더 안의 `DeepZ.exe` 를 더블클릭합니다.
 4. *"Windows 의 PC 보호"* 파란 창이 뜨면 **추가 정보** → **실행** 을 누릅니다 (코드 서명이 없는 프로그램이라 처음 한 번 나오는 안내입니다).
@@ -239,9 +239,9 @@ DeepZ 는 번역에 AI 서비스(Claude · OpenAI · Gemini)를 씁니다. 그�
 
 기본 모델과 시도 순서입니다.
 
-1. `claude-sonnet-5-5` (effort medium)
+1. `claude-sonnet-5-6` (effort medium)
 2. `gpt-6.2-sol` (reasoning effort medium)
-3. `gemini-4-hydrogen` (thinking 끔)
+3. `gemini-helium` (thinking level minimal — 가장 낮은 단계)
 
 키 파일에 아래 줄을 추가하면 바꿀 수 있습니다.
 
@@ -256,7 +256,7 @@ DEEPZ_GEMINI_MODEL=...
 ```sh
 /Applications/DeepZ.app/Contents/MacOS/DeepZ --translate "Hello, world"
 # 안녕하세요, 세계
-# [claude-sonnet-5-5]
+# [claude-sonnet-5-6]
 ```
 
 ## 개발

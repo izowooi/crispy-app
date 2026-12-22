@@ -12,11 +12,11 @@
   "vars": {
     // 앞에서부터 쓰고, 실패하면 다음으로 넘어간다. 키가 없는 서비스는 건너뛴다.
     "PROVIDERS": "claude,openai,gemini",
-    "CLAUDE_MODEL": "claude-sonnet-5-5",
+    "CLAUDE_MODEL": "claude-sonnet-5-6",
     "CLAUDE_EFFORT": "medium",
     "OPENAI_MODEL": "gpt-6.1-terra",
     "OPENAI_EFFORT": "low",
-    "GEMINI_MODEL": "gemini-4-hydrogen",
+    "GEMINI_MODEL": "gemini-helium",
     "DAILY_LIMIT": "50",
     "IP_DAILY_LIMIT": "2000",
     "GLOBAL_DAILY_LIMIT": "15000",

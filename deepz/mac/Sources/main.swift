@@ -193,6 +193,14 @@ enum Translator {
             .compactMap { $0["text"] as? String }.joined()
     }
 
+    static let defaultGeminiModel = "gemini-helium"
+
+    /// 번역에는 추론이 필요 없고, 켜 두면 첫 글자가 늦어진다.
+    /// "minimal" 은 Helium 부터 있는 단계라, 사용자가 바꿔 넣은 다른 모델에 보내면 HTTP 400 이 난다.
+    static func geminiThinking(_ model: String) -> [String: Any] {
+        model == defaultGeminiModel ? ["thinkingLevel": "minimal"] : ["thinkingBudget": 0]
+    }
+
     /// 번역을 스트리밍하고, 사용한 모델 이름을 돌려준다.
     static func stream(_ text: String, target: TargetLanguage, env: [String: String] = Config.load(),
                        onDelta: @escaping @MainActor (String) -> Void) async throws -> String {
@@ -201,7 +209,7 @@ enum Translator {
 
         // 첫 글자가 가장 빨리 나오는 모델을 먼저 쓰고, 실패하면 다음 모델로 넘어간다.
         if let key = Config.key(Config.claudeKeyNames, in: env) {
-            let model = env["DEEPZ_CLAUDE_MODEL"] ?? "claude-sonnet-5-5"
+            let model = env["DEEPZ_CLAUDE_MODEL"] ?? "claude-sonnet-5-6"
             var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
             req.setValue(key, forHTTPHeaderField: "x-api-key")
             req.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
@@ -231,15 +239,14 @@ enum Translator {
             providers.append((model, req, openAIDelta))
         }
         if let key = Config.key(Config.geminiKeyNames, in: env) {
-            let model = env["DEEPZ_GEMINI_MODEL"] ?? "gemini-4-hydrogen"
+            let model = env["DEEPZ_GEMINI_MODEL"] ?? defaultGeminiModel
             var req = URLRequest(url: URL(string:
                 "https://generativelanguage.googleapis.com/v1beta/models/\(model):streamGenerateContent?alt=sse")!)
             req.setValue(key, forHTTPHeaderField: "x-goog-api-key")
             req.httpBody = try JSONSerialization.data(withJSONObject: [
                 "systemInstruction": ["parts": [["text": system]]],
                 "contents": [["role": "user", "parts": [["text": text]]]],
-                // 번역에는 추론 단계가 필요 없고, 켜 두면 첫 글자가 몇 초씩 늦어진다.
-                "generationConfig": ["thinkingConfig": ["thinkingBudget": 0]],
+                "generationConfig": ["thinkingConfig": geminiThinking(model)],
             ])
             providers.append((model, req, geminiDelta))
         }

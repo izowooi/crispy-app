@@ -226,12 +226,24 @@ fn first_key<'a>(env: &'a HashMap<String, String>, names: &[&str]) -> Option<&'a
     names.iter().find_map(|name| env.get(*name))
 }
 
+const DEFAULT_GEMINI_MODEL: &str = "gemini-helium";
+
+/// 번역에는 추론이 필요 없고, 켜 두면 첫 글자가 늦어진다.
+/// "minimal" 은 Helium 부터 있는 단계라, 사용자가 바꿔 넣은 다른 모델에 보내면 HTTP 400 이 난다.
+fn gemini_thinking(model: &str) -> Value {
+    if model == DEFAULT_GEMINI_MODEL {
+        json!({"thinkingLevel": "minimal"})
+    } else {
+        json!({"thinkingBudget": 0})
+    }
+}
+
 fn providers(text: &str, target: &Target, env: &HashMap<String, String>) -> Vec<Provider> {
     let system = system_prompt(target);
     let mut list = Vec::new();
     // 첫 글자가 가장 빨리 나오는 모델을 먼저 쓰고, 실패하면 다음 모델로 넘어간다.
     if let Some(key) = first_key(env, CLAUDE_KEY_NAMES) {
-        let model = env.get("DEEPZ_CLAUDE_MODEL").cloned().unwrap_or_else(|| "claude-sonnet-5-5".into());
+        let model = env.get("DEEPZ_CLAUDE_MODEL").cloned().unwrap_or_else(|| "claude-sonnet-5-6".into());
         list.push(Provider {
             url: "https://api.anthropic.com/v1/messages".into(),
             headers: vec![
@@ -271,7 +283,7 @@ fn providers(text: &str, target: &Target, env: &HashMap<String, String>) -> Vec<
         });
     }
     if let Some(key) = first_key(env, GEMINI_KEY_NAMES) {
-        let model = env.get("DEEPZ_GEMINI_MODEL").cloned().unwrap_or_else(|| "gemini-4-hydrogen".into());
+        let model = env.get("DEEPZ_GEMINI_MODEL").cloned().unwrap_or_else(|| DEFAULT_GEMINI_MODEL.into());
         list.push(Provider {
             url: format!(
                 "https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse"
@@ -280,8 +292,7 @@ fn providers(text: &str, target: &Target, env: &HashMap<String, String>) -> Vec<
             body: json!({
                 "systemInstruction": {"parts": [{"text": system}]},
                 "contents": [{"role": "user", "parts": [{"text": text}]}],
-                // 번역에는 추론 단계가 필요 없고, 켜 두면 첫 글자가 몇 초씩 늦어진다.
-                "generationConfig": {"thinkingConfig": {"thinkingBudget": 0}},
+                "generationConfig": {"thinkingConfig": gemini_thinking(&model)},
             }),
             extract: extract_gemini,
             free: false,
@@ -417,11 +428,21 @@ mod tests {
         let env = parse_env("CLAUDE_KEY=a\nOPEN_AI_KEY=b\nGEMINI_KEY=c\n");
         let models: Vec<String> =
             providers("hi", &target_for("hi"), &env).into_iter().map(|p| p.model).collect();
-        assert_eq!(models, ["claude-sonnet-5-5", "gpt-6.2-sol", "gemini-4-hydrogen"]);
+        assert_eq!(models, ["claude-sonnet-5-6", "gpt-6.2-sol", "gemini-helium"]);
         // 정식 이름이 별칭보다 우선한다.
         let env = parse_env("CLAUDE_KEY=alias\nANTHROPIC_API_KEY=main\n");
         assert_eq!(first_key(&env, CLAUDE_KEY_NAMES).unwrap(), "main");
         assert!(providers("hi", &target_for("hi"), &HashMap::new()).is_empty());
+    }
+
+    #[test]
+    fn sends_minimal_thinking_only_to_the_default_gemini_model() {
+        let thinking = |env: &str| {
+            providers("hi", &target_for("hi"), &parse_env(env))[0].body["generationConfig"]["thinkingConfig"].clone()
+        };
+        assert_eq!(thinking("GEMINI_KEY=a\n"), json!({"thinkingLevel": "minimal"}));
+        // Hydrogen 은 "minimal" 을 받지 않는다 (HTTP 400).
+        assert_eq!(thinking("GEMINI_KEY=a\nDEEPZ_GEMINI_MODEL=gemini-4-hydrogen\n"), json!({"thinkingBudget": 0}));
     }
 
     #[test]
