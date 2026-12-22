@@ -287,9 +287,9 @@ enum Translator {
                     default: extract = claudeDelta
                     }
                     let model = http?.value(forHTTPHeaderField: "x-deepz-model") ?? ""
-                    // 서버가 센 값이 있으면 그 값에 맞춘다.
-                    let remaining = http?.value(forHTTPHeaderField: "x-deepz-remaining").flatMap(Int.init)
-                        ?? max(FreeTier.dailyLimit - FreeTier.usedToday() - 1, 0)
+                    // 서버 한도(50회)는 이 앱의 한도보다 크다. 앱이 센 값과 서버가 센 값 가운데 적게 남은 쪽을 쓴다.
+                    let left = max(FreeTier.dailyLimit - max(FreeTier.usedToday(), 0) - 1, 0)
+                    let remaining = min(left, http?.value(forHTTPHeaderField: "x-deepz-remaining").flatMap(Int.init) ?? left)
                     FreeTier.setUsedToday(FreeTier.dailyLimit - remaining)
                     label = "\(model) · 무료 \(remaining)회 남음"
                 }
