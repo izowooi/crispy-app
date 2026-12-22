@@ -16,6 +16,7 @@
 | `obsidian-disk` | Obsidian Disk — Windows 디스크 벤치마크 (Rust) | `README.md`, `VERIFICATION.md` |
 | `deepz` | DeepZ — ⌘C 두 번으로 번역을 띄우는 앱 (macOS·Windows, 서버 포함) | `README.md` |
 | `deepz-appstore` | DeepZ의 Mac App Store 판 | `README.md` |
+| `cli-update` | ai-cli-update — AI CLI·데스크탑 앱 자동 업데이트 (macOS, bash) | `AGENTS.md`, `README.md` |
 
 ## 공통 규칙
 

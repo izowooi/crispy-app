@@ -1,0 +1,2 @@
+# "A && B || C" is used only where B cannot fail in a way that matters.
+disable=SC2015
