@@ -4,7 +4,7 @@
 
 每天自动将 Claude Code、Codex 和 Antigravity（agy）更新到最新版本，同时兼顾 Claude 和 ChatGPT（Codex）桌面应用。安装一次，之后无需再管。
 
-支持 macOS 12 及以上版本，无需安装其他依赖。
+支持 macOS 12.3 及以上版本，无需安装其他依赖。
 
 ## 安装
 

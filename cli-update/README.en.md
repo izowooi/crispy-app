@@ -4,7 +4,7 @@
 
 Keeps Claude Code, Codex and Antigravity (agy) on their latest versions, every day, automatically. It looks after the Claude and ChatGPT (Codex) desktop apps too. Install it once and forget about it.
 
-Works on macOS 12 or later. There is nothing else to install.
+Works on macOS 12.3 or later. There is nothing else to install.
 
 ## Install
 

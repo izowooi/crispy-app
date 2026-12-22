@@ -4,7 +4,7 @@
 
 Claude Code, Codex, Antigravity(agy)를 매일 자동으로 최신 버전으로 유지합니다. Claude와 ChatGPT(Codex) 데스크탑 앱도 함께 챙깁니다. 한 번 설치하면 더 할 일이 없습니다.
 
-macOS 12 이상에서 동작하며, 따로 설치해야 하는 것은 없습니다.
+macOS 12.3 이상에서 동작하며, 따로 설치해야 하는 것은 없습니다.
 
 ## 설치
 
