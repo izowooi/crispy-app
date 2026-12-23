@@ -214,6 +214,8 @@ DeepZ 는 번역에 AI 서비스(Claude · OpenAI · Gemini)를 씁니다. 그�
 
 **업데이트**: 먼저 메뉴에서 **DeepZ 종료** 를 누르고, 새 버전 zip 을 받아 같은 자리에 덮어씁니다. 넣어 둔 키는 그대로 남습니다.
 
+> 파일 이름에 `-free` 가 붙은 버전(직접 건네받은 파일)을 쓰고 있었다면 새 버전도 `-free` 파일로 받으세요. 이 페이지의 배포 파일은 무료 번역이 빠져 있어, 넣어 둔 키가 없으면 API 키를 묻습니다.
+
 **삭제**
 
 - Mac: 메뉴에서 **로그인 시 자동 실행** 을 끄고 **DeepZ 종료** → 응용 프로그램 폴더의 `DeepZ` 를 휴지통에 넣습니다. 키까지 지우려면 Finder 에서 `⇧⌘G` 를 누르고 `~/Library/Application Support/DeepZ` 를 입력해 그 폴더를 지웁니다.
@@ -288,7 +290,9 @@ rustup target add x86_64-pc-windows-gnu
 brew install mingw-w64
 ```
 
-`deepz/.env.local` 에 키를 적어 두면 `./mac/build.sh` 가 키 파일 위치로 복사합니다. `.env*` 파일은 커밋되지 않습니다.
+`deepz/.env.local` 에 키를 적어 두면 `./mac/build.sh` 가 키 파일 위치로 복사합니다. 이미 저장된 키 파일이 있으면 덮어쓰지 않습니다. `.env*` 파일은 커밋되지 않습니다.
+
+`./mac/build.sh` 는 키체인에 Apple Development 인증서가 있으면 그것으로 서명합니다. 그러면 새로 빌드해 덮어써도 손쉬운 사용 권한이 유지됩니다. 인증서가 없거나 `DEEPZ_ADHOC=1` 이면 임시 서명을 쓰고, 빌드할 때마다 권한을 다시 켜야 합니다. 인증서로 서명한 앱에는 인증서 주인의 이름이 들어가므로 `scripts/package.sh` 가 만드는 공개 배포 파일은 임시 서명을 씁니다.
 
 ### 무료 번역 서버
 

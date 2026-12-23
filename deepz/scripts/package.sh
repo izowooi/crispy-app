@@ -15,8 +15,8 @@ STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 
 # 공개 배포 파일에는 무료 번역 서버의 서명용 값을 넣지 않는다. (실행 파일에서 꺼낼 수 있다.)
-
-[ -n "${DEEPZ_WITH_FREE:-}" ] || export DEEPZ_NO_SECRET=1
+# 개발용 인증서로 서명하면 파일에 이름이 남으므로, 공개 배포 파일은 임시 서명으로 만든다.
+[ -n "${DEEPZ_WITH_FREE:-}" ] || export DEEPZ_NO_SECRET=1 DEEPZ_ADHOC=1
 ./mac/build.sh --no-install
 ./windows/build.sh
 mkdir -p dist

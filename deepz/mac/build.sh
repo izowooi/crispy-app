@@ -41,7 +41,20 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --sign - "$APP"
+# 임시 서명(-)은 빌드마다 다른 앱으로 취급되어 손쉬운 사용 권한이 매번 풀린다. 키체인에 Apple Development 인증서가 있으면
+# 그것으로 서명하고, 앱을 "번들 ID + 팀" 으로 알아보게 해 업데이트나 인증서 갱신 뒤에도 권한이 남게 한다.
+# 이 서명에는 인증서 주인의 이름이 들어간다. DEEPZ_ADHOC=1 이면 쓰지 않는다.
+IDENTITY=""
+[ -n "${DEEPZ_ADHOC:-}" ] || IDENTITY=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development: .*\)"$/\1/p' | head -1)
+if [ -n "$IDENTITY" ]; then
+    TEAM=$(security find-certificate -c "$IDENTITY" -p | openssl x509 -noout -subject -nameopt multiline | sed -n 's/^ *organizationalUnitName *= *//p')
+    test -n "$TEAM"
+    codesign --force --timestamp --sign "$IDENTITY" \
+        -r "=designated => identifier \"local.deepz\" and anchor apple generic and certificate leaf[subject.OU] = \"$TEAM\"" "$APP"
+else
+    echo "알림: 임시 서명으로 빌드합니다. 새 버전으로 바꾸면 손쉬운 사용 권한을 다시 켜야 합니다." >&2
+    codesign --force --sign - "$APP"
+fi
 codesign --verify --strict "$APP"
 
 if [ "${1:-}" = "--no-install" ]; then
@@ -49,8 +62,10 @@ if [ "${1:-}" = "--no-install" ]; then
     exit 0
 fi
 
-# API 키는 앱 번들에 넣지 않고, 본인만 읽을 수 있는 파일로 복사한다.
-if [ -f ../.env.local ]; then
+# API 키는 앱 번들에 넣지 않고, 본인만 읽을 수 있는 파일로 복사한다. 이미 저장된 키 파일은 덮어쓰지 않는다.
+if [ -f "$SUPPORT/env" ]; then
+    echo "저장된 키를 그대로 씁니다: $SUPPORT/env"
+elif [ -f ../.env.local ]; then
     mkdir -p "$SUPPORT"
     install -m 600 ../.env.local "$SUPPORT/env"
 fi
