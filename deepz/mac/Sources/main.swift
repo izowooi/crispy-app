@@ -46,6 +46,26 @@ enum Config {
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: envURL.path)
     }
 
+    /// 설정 한 줄(DEEPZ_PROVIDER 등)을 제자리에서 바꾼다. nil 이면 그 줄을 지운다. 나머지 줄은 그대로 둔다.
+    static func set(_ name: String, to value: String?) throws {
+        // 파일이 있는데 읽지 못하면 오류를 낸다. 빈 파일로 보고 쓰면 저장된 키가 지워진다.
+        let old = FileManager.default.fileExists(atPath: envURL.path) ? try String(contentsOf: envURL, encoding: .utf8) : ""
+        var lines = old.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
+        while lines.last?.isEmpty == true { lines.removeLast() }
+        let matches = lines.indices.filter { self.name(ofLine: Substring(lines[$0])) == name }
+        if let value, let first = matches.first {
+            lines[first] = "\(name)=\(value)"
+            for index in matches.dropFirst().reversed() { lines.remove(at: index) }
+        } else {
+            for index in matches.reversed() { lines.remove(at: index) }
+            if let value { lines.append("\(name)=\(value)") }
+        }
+        let directory = envURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: envURL, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: envURL.path)
+    }
+
     static func load() -> [String: String] {
         guard let content = try? String(contentsOf: envURL, encoding: .utf8) else { return [:] }
         var result: [String: String] = [:]
@@ -62,6 +82,68 @@ enum Config {
             if !value.isEmpty { result[key] = value }
         }
         return result
+    }
+}
+
+// MARK: - AI 서비스와 모델
+
+enum Provider: String, CaseIterable {
+    case claude, openai, gemini
+
+    /// 서비스 선택을 저장하는 키. 값은 auto(또는 없음) / claude / openai / gemini.
+    static let choiceName = "DEEPZ_PROVIDER"
+
+    var title: String {
+        switch self {
+        case .claude: return "Claude"
+        case .openai: return "OpenAI"
+        case .gemini: return "Gemini"
+        }
+    }
+
+    var keyNames: [String] {
+        switch self {
+        case .claude: return Config.claudeKeyNames
+        case .openai: return Config.openAIKeyNames
+        case .gemini: return Config.geminiKeyNames
+        }
+    }
+
+    var modelName: String { "DEEPZ_\(rawValue.uppercased())_MODEL" }
+
+    var defaultModel: String {
+        switch self {
+        case .claude: return "claude-sonnet-5-6"
+        case .openai: return "gpt-6.2-sol"
+        case .gemini: return Translator.defaultGeminiModel
+        }
+    }
+
+    /// 메뉴에 보여 줄 모델. 맨 앞이 기본값.
+    /// Gemini 는 이 앱의 요청 형식(geminiThinking)으로 실제 응답이 오는 모델만 넣는다.
+    var presets: [String] {
+        switch self {
+        case .claude: return [defaultModel, "claude-haiku-5-5", "claude-opus-5-6"]
+        case .openai: return [defaultModel, "gpt-6.1-terra"]
+        case .gemini: return [defaultModel, "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.1-flash-lite"]
+        }
+    }
+
+    func key(in env: [String: String]) -> String? { Config.key(keyNames, in: env) }
+
+    func model(in env: [String: String]) -> String { env[modelName] ?? defaultModel }
+
+    /// 메뉴에서 고른 서비스. 없거나 auto 면 nil(자동).
+    static func chosen(in env: [String: String]) -> Provider? {
+        env[choiceName].flatMap { Provider(rawValue: $0.lowercased()) }
+    }
+
+    /// 이번 번역에 시도할 서비스 순서.
+    /// 서비스를 직접 골랐고 그 키가 있으면 그 서비스만 쓴다(실패해도 다른 서비스로 넘어가지 않는다).
+    /// 자동이거나 고른 서비스의 키가 없으면 키가 있는 서비스를 Claude → OpenAI → Gemini 순서로 시도한다.
+    static func order(in env: [String: String]) -> [Provider] {
+        if let chosen = chosen(in: env), chosen.key(in: env) != nil { return [chosen] }
+        return allCases.filter { $0.key(in: env) != nil }
     }
 }
 
@@ -207,48 +289,52 @@ enum Translator {
         var providers: [(model: String, request: URLRequest, extract: (Any) -> String?)] = []
         let system = systemPrompt(target)
 
-        // 첫 글자가 가장 빨리 나오는 모델을 먼저 쓰고, 실패하면 다음 모델로 넘어간다.
-        if let key = Config.key(Config.claudeKeyNames, in: env) {
-            let model = env["DEEPZ_CLAUDE_MODEL"] ?? "claude-sonnet-5-6"
-            var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
-            req.setValue(key, forHTTPHeaderField: "x-api-key")
-            req.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
-            req.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
-            req.httpBody = try JSONSerialization.data(withJSONObject: [
-                "model": model,
-                "max_tokens": 16000,
-                "stream": true,
-                "system": system,
-                "messages": [["role": "user", "content": text]],
-                "output_config": ["effort": "medium"],
-                // 안전 분류기가 거절하면 서버가 다른 Claude 모델로 같은 요청을 다시 돌린다.
-                "fallbacks": "default",
-            ])
-            providers.append((model, req, claudeDelta))
-        }
-        if let key = Config.key(Config.openAIKeyNames, in: env) {
-            let model = env["DEEPZ_OPENAI_MODEL"] ?? "gpt-6.2-sol"
-            var req = URLRequest(url: URL(string: "https://api.openai.com/v1/chat/completions")!)
-            req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-            req.httpBody = try JSONSerialization.data(withJSONObject: [
-                "model": model,
-                "stream": true,
-                "reasoning_effort": "medium",
-                "messages": [["role": "system", "content": system], ["role": "user", "content": text]],
-            ])
-            providers.append((model, req, openAIDelta))
-        }
-        if let key = Config.key(Config.geminiKeyNames, in: env) {
-            let model = env["DEEPZ_GEMINI_MODEL"] ?? defaultGeminiModel
-            var req = URLRequest(url: URL(string:
-                "https://generativelanguage.googleapis.com/v1beta/models/\(model):streamGenerateContent?alt=sse")!)
-            req.setValue(key, forHTTPHeaderField: "x-goog-api-key")
-            req.httpBody = try JSONSerialization.data(withJSONObject: [
-                "systemInstruction": ["parts": [["text": system]]],
-                "contents": [["role": "user", "parts": [["text": text]]]],
-                "generationConfig": ["thinkingConfig": geminiThinking(model)],
-            ])
-            providers.append((model, req, geminiDelta))
+        // 자동일 때는 첫 글자가 가장 빨리 나오는 모델을 먼저 쓰고, 실패하면 다음 모델로 넘어간다.
+        for provider in Provider.order(in: env) {
+            guard let key = provider.key(in: env) else { continue }
+            let model = provider.model(in: env)
+            switch provider {
+            case .claude:
+                var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
+                req.setValue(key, forHTTPHeaderField: "x-api-key")
+                req.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
+                req.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
+                req.httpBody = try JSONSerialization.data(withJSONObject: [
+                    "model": model,
+                    "max_tokens": 16000,
+                    "stream": true,
+                    "system": system,
+                    "messages": [["role": "user", "content": text]],
+                    "output_config": ["effort": "medium"],
+                    // 안전 분류기가 거절하면 서버가 다른 Claude 모델로 같은 요청을 다시 돌린다.
+                    "fallbacks": "default",
+                ])
+                providers.append((model, req, claudeDelta))
+            case .openai:
+                var req = URLRequest(url: URL(string: "https://api.openai.com/v1/chat/completions")!)
+                req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+                req.httpBody = try JSONSerialization.data(withJSONObject: [
+                    "model": model,
+                    "stream": true,
+                    "reasoning_effort": "medium",
+                    "messages": [["role": "system", "content": system], ["role": "user", "content": text]],
+                ])
+                providers.append((model, req, openAIDelta))
+            case .gemini:
+                let path = model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? model
+                guard let url = URL(string:
+                    "https://generativelanguage.googleapis.com/v1beta/models/\(path):streamGenerateContent?alt=sse") else {
+                    throw TranslateError(message: "Gemini 모델 이름이 올바르지 않습니다: \(model)")
+                }
+                var req = URLRequest(url: url)
+                req.setValue(key, forHTTPHeaderField: "x-goog-api-key")
+                req.httpBody = try JSONSerialization.data(withJSONObject: [
+                    "systemInstruction": ["parts": [["text": system]]],
+                    "contents": [["role": "user", "parts": [["text": text]]]],
+                    "generationConfig": ["thinkingConfig": geminiThinking(model)],
+                ])
+                providers.append((model, req, geminiDelta))
+            }
         }
         // 키가 하나라도 있으면 그 키로 서비스에 바로 요청한다. 무료 서버는 키가 하나도 없을 때만 거친다.
         let free = providers.isEmpty
@@ -284,7 +370,11 @@ enum Translator {
                         .flatMap { $0["error"] as? [String: Any] }
                         .flatMap { $0["message"] as? String } ?? ""
                     if free, status == 429 { FreeTier.setUsedToday(FreeTier.dailyLimit) }
-                    throw TranslateError(message: free && !detail.isEmpty ? detail : "\(provider.model) 오류 (HTTP \(status)) \(detail)")
+                    var message = free && !detail.isEmpty ? detail : "\(provider.model) 오류 (HTTP \(status)) \(detail)"
+                    if !free, Provider.chosen(in: env) != nil {
+                        message += "\nZ 아이콘 → AI 서비스·모델 에서 다른 서비스나 모델을 고를 수 있습니다."
+                    }
+                    throw TranslateError(message: message)
                 }
                 // 무료 서버는 어떤 서비스의 응답을 그대로 넘겼는지 헤더로 알려 준다.
                 var extract = provider.extract
@@ -684,7 +774,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func hasKey() -> Bool {
         let env = Config.load()
-        return [Config.claudeKeyNames, Config.openAIKeyNames, Config.geminiKeyNames].contains { Config.key($0, in: env) != nil }
+        return Provider.allCases.contains { $0.key(in: env) != nil }
     }
 
     /// 앱 아이콘과 같은 모양: 두 점을 Z 로 잇는 선.
@@ -818,6 +908,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             free.isEnabled = false
         }
         menu.addItem(.separator())
+        addModelItems(to: menu)
+        menu.addItem(.separator())
 
         let pause = menu.addItem(withTitle: "일시 정지", action: #selector(togglePause), keyEquivalent: "")
         pause.target = self
@@ -832,6 +924,112 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(.separator())
         menu.addItem(withTitle: "DeepZ 종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    }
+
+    /// "AI 서비스" 와 "모델" 하위 메뉴. 고른 값은 키 파일에 저장하고 다음 번역부터 바로 쓴다.
+    private func addModelItems(to menu: NSMenu) {
+        let env = Config.load()
+        let chosen = Provider.chosen(in: env)
+        let current = Provider.order(in: env).first
+
+        let services = NSMenu()
+        let auto = services.addItem(withTitle: "자동 (키 있는 서비스를 차례로, 실패하면 다음 서비스)",
+                                    action: #selector(chooseProvider(_:)), keyEquivalent: "")
+        auto.target = self
+        auto.representedObject = "auto"
+        auto.state = chosen == nil ? .on : .off
+        services.addItem(.separator())
+        for provider in Provider.allCases {
+            let hasKey = provider.key(in: env) != nil
+            let item = services.addItem(withTitle: hasKey ? provider.title : "\(provider.title) (키 없음)",
+                                        action: hasKey ? #selector(chooseProvider(_:)) : nil, keyEquivalent: "")
+            item.target = self
+            item.representedObject = provider.rawValue
+            item.isEnabled = hasKey
+            item.state = chosen == provider ? .on : .off
+        }
+        var serviceTitle = "AI 서비스: "
+        if let chosen, chosen == current {
+            serviceTitle += chosen.title
+        } else {
+            serviceTitle += "자동" + (current.map { " (\($0.title))" } ?? "")
+        }
+        menu.addItem(withTitle: serviceTitle, action: nil, keyEquivalent: "").submenu = services
+
+        guard let current else {
+            let none = menu.addItem(withTitle: "모델: API 키를 넣으면 고를 수 있습니다", action: nil, keyEquivalent: "")
+            none.isEnabled = false
+            return
+        }
+        let model = current.model(in: env)
+        let models = NSMenu()
+        let header = models.addItem(withTitle: "\(current.title) 모델", action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        var names = current.presets
+        if !names.contains(model) { names.append(model) }
+        for name in names {
+            let title = name == current.defaultModel ? "\(name) (기본)" : name
+            let item = models.addItem(withTitle: title, action: #selector(chooseModel(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = [current.rawValue, name]
+            item.state = name == model ? .on : .off
+        }
+        models.addItem(.separator())
+        let custom = models.addItem(withTitle: "직접 입력…", action: #selector(enterModel(_:)), keyEquivalent: "")
+        custom.target = self
+        custom.representedObject = current.rawValue
+        menu.addItem(withTitle: "모델: \(model)", action: nil, keyEquivalent: "").submenu = models
+    }
+
+    @objc private func chooseProvider(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String else { return }
+        saveSetting(Provider.choiceName, value == "auto" ? nil : value)
+    }
+
+    @objc private func chooseModel(_ sender: NSMenuItem) {
+        guard let pair = sender.representedObject as? [String], pair.count == 2,
+              let provider = Provider(rawValue: pair[0]) else { return }
+        // 기본 모델을 고르면 줄을 지워, 앱이 기본값을 바꿀 때 따라가게 한다.
+        saveSetting(provider.modelName, pair[1] == provider.defaultModel ? nil : pair[1])
+    }
+
+    @objc private func enterModel(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let provider = Provider(rawValue: raw) else { return }
+        let alert = NSAlert()
+        alert.messageText = "\(provider.title) 모델 이름"
+        alert.informativeText = "API 에서 쓰는 모델 이름을 그대로 적어 주세요. 비워 두면 기본값(\(provider.defaultModel))으로 돌아갑니다."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+        field.stringValue = provider.model(in: Config.load())
+        field.placeholderString = provider.defaultModel
+        alert.accessoryView = field
+        alert.addButton(withTitle: "저장")
+        alert.addButton(withTitle: "취소")
+        alert.window.initialFirstResponder = field
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.contains(where: { $0.isWhitespace || $0 == "/" || $0 == "?" || $0 == "#" }) else {
+            showError("모델 이름에 공백이나 / ? # 는 쓸 수 없습니다: \(name)")
+            return
+        }
+        saveSetting(provider.modelName, name.isEmpty || name == provider.defaultModel ? nil : name)
+    }
+
+    private func saveSetting(_ name: String, _ value: String?) {
+        do {
+            try Config.set(name, to: value)
+            log("설정 저장: \(name)=\(value ?? "(기본값)")")
+        } catch {
+            showError("설정을 저장하지 못했습니다: \(error.localizedDescription)")
+        }
+    }
+
+    private func showError(_ message: String) {
+        let alert = NSAlert()
+        alert.messageText = "DeepZ"
+        alert.informativeText = message
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 
     @objc private func togglePause() {

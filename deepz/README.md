@@ -181,6 +181,7 @@ DeepZ 는 번역에 AI 서비스(Claude · OpenAI · Gemini)를 씁니다. 그�
 
 | 항목 | 설명 |
 |---|---|
+| AI 서비스 / 모델 | Mac 전용. 번역에 쓸 서비스와 모델을 고릅니다. [모델 바꾸기](#모델-바꾸기) 참고. |
 | 일시 정지 | 체크하면 단축키를 눌러도 번역하지 않습니다. 다시 누르면 풀립니다. |
 | 정밀 감지 켜기 (손쉬운 사용 권한)… | Mac 전용. [손쉬운 사용 권한](#mac-선택-손쉬운-사용-권한) 참고. 권한을 주면 이 항목은 사라집니다. |
 | API 키 설정… | 키를 넣거나 바꿉니다. |
@@ -245,9 +246,16 @@ DeepZ 는 번역에 AI 서비스(Claude · OpenAI · Gemini)를 씁니다. 그�
 2. `gpt-6.2-sol` (reasoning effort medium)
 3. `gemini-helium` (thinking level minimal — 가장 낮은 단계)
 
-키 파일에 아래 줄을 추가하면 바꿀 수 있습니다.
+**macOS 메뉴로 바꾸기**: 메뉴 막대의 Z 아이콘에서 바로 고릅니다. 다음 번역부터 적용되고 앱을 다시 켤 필요는 없습니다.
+
+- **AI 서비스**: 자동(키가 있는 서비스를 위 순서로 쓰고, 실패하면 다음 서비스로 넘어감) 또는 Claude / OpenAI / Gemini 중 하나. 키가 없는 서비스는 고를 수 없습니다. 하나를 고르면 그 서비스만 쓰고, 실패해도 다른 서비스로 넘어가지 않습니다.
+- **모델**: 지금 쓰는 서비스의 추천 모델 몇 개와 **직접 입력…**. 기본 모델을 고르면 설정 줄이 지워져 기본값으로 돌아갑니다.
+
+고른 값은 아래 키 파일에 저장됩니다. 직접 적어도 됩니다 (Windows 는 이 방법만 됩니다. `DEEPZ_PROVIDER` 는 macOS 만 읽습니다).
 
 ```
+# auto(또는 줄 없음) / claude / openai / gemini
+DEEPZ_PROVIDER=gemini
 DEEPZ_CLAUDE_MODEL=claude-haiku-5-5
 DEEPZ_OPENAI_MODEL=...
 DEEPZ_GEMINI_MODEL=...
